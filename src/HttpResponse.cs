@@ -2,14 +2,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.PortableExecutable;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace codecrafters_http_server.src
 {
-  public class HttpResponse
+    public class HttpResponse
     {
-
         public int StatusCode { get; private set; }
         public string StatusText { get; private set; }
         public Dictionary<string, string> Headers { get; private set; }
@@ -38,5 +38,91 @@ namespace codecrafters_http_server.src
                 _ => "Unknown"
             };
         }
+
+        public byte[] GetResponse(int code)
+        {
+            StatusCode = code;
+            Headers = new Dictionary<string, string>();
+            Body = string.Empty;
+
+            StatusText = code switch
+            {
+                200 => "OK",
+                201 => "Created",
+                204 => "No Content",
+                400 => "Bad Request",
+                401 => "Unauthorized",
+                403 => "Forbidden",
+                404 => "Not Found",
+                405 => "Method Not Allowed",
+                500 => "Internal Server Error",
+                501 => "Not Implemented",
+                502 => "Bad Gateway",
+                503 => "Service Unavailable",
+                _ => "Unknown"      
+            };
+
+            var response = new StringBuilder();
+            response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
+
+            foreach (var header in Headers)
+            {
+                response.Append($"{header.Key}: {header.Value}");
+            }
+
+            response.Append("\r\n\r\n");
+            response.Append(Body);
+            string responseString = response.ToString();
+            Console.WriteLine(responseString);
+            return Encoding.UTF8.GetBytes(response.ToString());
+        }
+
+        public HttpResponse SetHeader(string name, string value)
+        {
+            Headers[name] = value;
+            return this;
+        }
+
+        public HttpResponse SetBody(string body)
+        {
+            Body = body;
+            if (!Headers.ContainsKey("Content-Length"))
+            {
+                Headers["Content-Length"] = Encoding.UTF8.GetByteCount(body).ToString();
+            }
+            return this;
+        }
+
+        public override string ToString()
+        {
+            var response = new StringBuilder();
+            response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
+
+            foreach (var header in Headers)
+            {
+                response.Append($"{header.Key}: {header.Value}");
+            }
+
+            response.Append("\r\n");
+            response.Append(Body);
+            return response.ToString();
+        }
+
+        public byte[] ToBytes()
+        {
+            return Encoding.UTF8.GetBytes(ToString());
+        }
+
+        public static HttpResponse Ok(string body = "") =>
+            new HttpResponse(200).SetBody(body);
+
+        public static HttpResponse NotFound(string body = "Not Found") =>
+            new HttpResponse(404).SetBody(body);
+
+        public static HttpResponse InternalServerError(string body = "Internal Server Error") =>
+            new HttpResponse(500).SetBody(body);
+
+        public static HttpResponse BadRequest(string body = "Bad Request") =>
+            new HttpResponse(400).SetBody(body);
     }
 }
