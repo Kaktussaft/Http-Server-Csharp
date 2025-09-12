@@ -1,5 +1,6 @@
 using codecrafters_http_server.src;
 using codecrafters_http_server.src.ParseRequest;
+using codecrafters_http_server.src.HttpResponse;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -16,15 +17,8 @@ while (true)
     string requestString = Encoding.UTF8.GetString(buffer, 0, bytesReceived);
     var httpRequest = new HttpRequest().ParseRequest(requestString);
 
-    if(httpRequest.Headers.Path == "/")
-    {
-        var response = new HttpResponse(200).GetResponse(200);
-        clientSocket.Send(response);
-    }
-    else
-    {
-        var response = new HttpResponse(404).GetResponse(404);
-        clientSocket.Send(response);
-    }
+    var response = new HttpResponse().GetResponse(httpRequest);
+    clientSocket.Send(response);
+
     clientSocket.Close();
 }

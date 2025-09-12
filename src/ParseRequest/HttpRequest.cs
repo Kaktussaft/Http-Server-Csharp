@@ -45,7 +45,12 @@ namespace codecrafters_http_server.src.ParseRequest
                     result.Headers.ParseHeader(headerName, headerValue);
                 }
             }
-
+            if(result.RequestLine.Body != null)
+            {
+                result.RequestBody = result.RequestLine.Body;
+                result.Headers.ContentLength = result.RequestBody.Length.ToString();
+            }
+            
             //ToDo handle Body
 
             return result;

@@ -12,8 +12,8 @@ namespace codecrafters_http_server.src.ParseRequest
         public int Port { get; set; }
         public string Path { get; set; }
         public string UserAgent { get; set; }
-        public string ContentLength { get; set; }
-        public string MediaType { get; set; }
+        public string ContentLength { get; set; } 
+        public string ContentType { get; set; } 
         public Dictionary<string, string> AdditionalHeaders { get; set; }
         public Headers()
         {
@@ -32,7 +32,7 @@ namespace codecrafters_http_server.src.ParseRequest
                     UserAgent = value;
                     break;
                 case "content-type":
-                    MediaType = value;
+                    ContentType = value;
                     break;
                 case "content-length":
                     ContentLength = value;
@@ -70,7 +70,7 @@ namespace codecrafters_http_server.src.ParseRequest
             {
                 "host" => Host,
                 "user-agent" => UserAgent,
-                "content-type" => MediaType,
+                "content-type" => ContentType,
                 _ => throw new NotImplementedException()
             };
         }

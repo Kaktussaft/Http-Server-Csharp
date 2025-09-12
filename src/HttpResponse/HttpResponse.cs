@@ -4,9 +4,10 @@ using System.Linq;
 using System.Reflection.PortableExecutable;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using codecrafters_http_server.src.ParseRequest;
 using System.Threading.Tasks;
 
-namespace codecrafters_http_server.src
+namespace codecrafters_http_server.src.HttpResponse
 {
     public class HttpResponse
     {
@@ -14,7 +15,10 @@ namespace codecrafters_http_server.src
         public string StatusText { get; private set; }
         public Dictionary<string, string> Headers { get; private set; }
         public string Body { get; private set; }
+        public string ContentType { get; set; } = "Content-Type: text/plain\r\n";
+        public string ContentLenght { get; set; } = "Content-Length: ";
 
+        public HttpResponse() { }
         public HttpResponse(int code)
         {
             StatusCode = code;
@@ -39,13 +43,49 @@ namespace codecrafters_http_server.src
             };
         }
 
-        public byte[] GetResponse(int code)
+        public byte[] GetResponse(HttpRequest httpRequest)
         {
-            StatusCode = code;
+            StatusCode = GetStatusCode(httpRequest);
             Headers = new Dictionary<string, string>();
-            Body = string.Empty;
+            StatusText = GetStatusText(StatusCode);
+            var response = new StringBuilder();
+            response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
 
-            StatusText = code switch
+            foreach (var header in Headers)
+            {
+                response.Append($"{header.Key}: {header.Value}");
+            }
+
+            if (httpRequest.RequestBody != null)
+            {
+                response.Append("\r\n");
+                Body = httpRequest.RequestBody;
+                var lenght = httpRequest.Headers.ContentLength;
+                response.Append(ContentType);
+                response.Append(ContentLenght);
+                response.Append(lenght);
+            }
+
+            response.Append("\r\n\r\n");
+            response.Append(Body);
+            string responseString = response.ToString();
+            Console.WriteLine(responseString);
+            return Encoding.UTF8.GetBytes(response.ToString());
+        }
+
+        private int GetStatusCode(HttpRequest httpRequest)
+        {
+            if (httpRequest.Headers.Path == "/" || httpRequest.Headers.Path.Contains("/echo"))
+            {
+                return 200;
+            }
+            else
+                return 404;
+        }
+
+        public string GetStatusText(int code)
+        {
+            var result = code switch
             {
                 200 => "OK",
                 201 => "Created",
@@ -59,22 +99,9 @@ namespace codecrafters_http_server.src
                 501 => "Not Implemented",
                 502 => "Bad Gateway",
                 503 => "Service Unavailable",
-                _ => "Unknown"      
+                _ => "Unknown"
             };
-
-            var response = new StringBuilder();
-            response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
-
-            foreach (var header in Headers)
-            {
-                response.Append($"{header.Key}: {header.Value}");
-            }
-
-            response.Append("\r\n\r\n");
-            response.Append(Body);
-            string responseString = response.ToString();
-            Console.WriteLine(responseString);
-            return Encoding.UTF8.GetBytes(response.ToString());
+            return result;
         }
 
         public HttpResponse SetHeader(string name, string value)
