@@ -7,7 +7,7 @@ using System.Text;
 using codecrafters_http_server.src.ParseRequest;
 using System.Threading.Tasks;
 
-namespace codecrafters_http_server.src.HttpResponse
+namespace codecrafters_http_server.src
 {
     public class HttpResponse
     {
@@ -18,7 +18,11 @@ namespace codecrafters_http_server.src.HttpResponse
         public string ContentType { get; set; } = "Content-Type: text/plain\r\n";
         public string ContentLenght { get; set; } = "Content-Length: ";
 
-        public HttpResponse() { }
+        public HttpResponse()
+        {
+            Header = new Dictionary<string, string>();
+            Body = string.Empty;
+        }
         public HttpResponse(int code)
         {
             StatusCode = code;
@@ -141,17 +145,5 @@ namespace codecrafters_http_server.src.HttpResponse
         {
             return Encoding.UTF8.GetBytes(ToString());
         }
-
-        public static HttpResponse Ok(string body = "") =>
-            new HttpResponse(200).SetBody(body);
-
-        public static HttpResponse NotFound(string body = "Not Found") =>
-            new HttpResponse(404).SetBody(body);
-
-        public static HttpResponse InternalServerError(string body = "Internal Server Error") =>
-            new HttpResponse(500).SetBody(body);
-
-        public static HttpResponse BadRequest(string body = "Bad Request") =>
-            new HttpResponse(400).SetBody(body);
     }
 }

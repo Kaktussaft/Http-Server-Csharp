@@ -1,24 +1,49 @@
 using codecrafters_http_server.src;
 using codecrafters_http_server.src.ParseRequest;
-using codecrafters_http_server.src.HttpResponse;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-
-TcpListener server = new TcpListener(IPAddress.Any, 4221);
-server.Start();
-
-while (true)
+namespace codecrafters_http_server.src;
+public class Server
 {
-    var clientSocket = server.AcceptSocket();
-    byte[] buffer = new byte[1024];
-    int bytesReceived = clientSocket.Receive(buffer);
-    string requestString = Encoding.UTF8.GetString(buffer, 0, bytesReceived);
-    var httpRequest = new HttpRequest().ParseRequest(requestString);
+    private static readonly int port = 4221;
+    public static async Task Main(string[] args)
+    {
+        TcpListener server = new TcpListener(IPAddress.Any, port);
+        server.Start();
 
-    var response = new HttpResponse().GetResponse(httpRequest);
-    clientSocket.Send(response);
+        while (true)
+        {
+            Socket clientSocket = await server.AcceptSocketAsync();
+            _ = AcceptNewClient(clientSocket);
+        }
+    }
 
-    clientSocket.Close();
+    private static async Task AcceptNewClient(Socket clientSocket)
+    {
+        try
+        {
+            byte[] buffer = new byte[1024];
+            int bytesReceived = await clientSocket.ReceiveAsync(buffer);
+
+            if (bytesReceived == 0)
+                return;
+
+            string requestString = Encoding.UTF8.GetString(buffer, 0, bytesReceived);
+            var httpRequest = new HttpRequest().ParseRequest(requestString);
+            var response = new HttpResponse().GetResponse(httpRequest);
+            clientSocket.SendAsync(response);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error handling client: {ex.Message}");
+        }
+        finally
+        {
+            clientSocket.Close();
+        }
+        clientSocket.Close();
+    }
 }
+
