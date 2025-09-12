@@ -1,5 +1,6 @@
 using codecrafters_http_server.src;
-using codecrafters_http_server.src.ParseRequest;
+using codecrafters_http_server.src.Request;
+using codecrafters_http_server.src.Response;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;

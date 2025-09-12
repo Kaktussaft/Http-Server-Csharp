@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace codecrafters_http_server.src.ParseRequest
+namespace codecrafters_http_server.src.Request
 {
     public class RequestLine
     {

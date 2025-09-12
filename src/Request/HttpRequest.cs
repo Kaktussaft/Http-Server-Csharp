@@ -6,7 +6,7 @@ using System.Net.Mime;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace codecrafters_http_server.src.ParseRequest
+namespace codecrafters_http_server.src.Request
 {
     public class HttpRequest
     {
@@ -24,7 +24,29 @@ namespace codecrafters_http_server.src.ParseRequest
 
             result.RequestLine = new RequestLine().ParseRequestLine(lines[0]);
             result.Header = new Header().ParseHeader(result, lines);
-            result.RequestBody = result.Header.Content;
+
+            int bodyStartIndex = -1;
+            for (int i = 1; i < lines.Length; i++)
+            {
+                if (string.IsNullOrEmpty(lines[i]))
+                {
+                    bodyStartIndex = i + 1;
+                    break;
+                }
+            }
+
+            if (bodyStartIndex != -1 && bodyStartIndex < lines.Length)
+            {
+                var bodyLines = lines.Skip(bodyStartIndex).ToArray();
+                result.RequestBody = string.Join("\r\n", bodyLines);
+                result.RequestBody = result.RequestBody.TrimEnd('\r', '\n');
+
+                if (string.IsNullOrEmpty(result.RequestBody))
+                {
+                    result.RequestBody = null;
+
+                }
+            }
 
             return result;
         }
