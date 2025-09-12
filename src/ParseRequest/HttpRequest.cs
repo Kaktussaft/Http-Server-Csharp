@@ -11,7 +11,7 @@ namespace codecrafters_http_server.src.ParseRequest
     public class HttpRequest
     {
         public RequestLine RequestLine { get; set; }
-        public Headers Headers { get; set; }
+        public Header Header { get; set; }
         public string RequestBody { get; set; }
 
         public HttpRequest ParseRequest(string request)
@@ -23,8 +23,8 @@ namespace codecrafters_http_server.src.ParseRequest
                 throw new ArgumentException("Invalid HTTP request");
 
             result.RequestLine = new RequestLine().ParseRequestLine(lines[0]);
-            result.Headers = new Headers();
-            result.Headers.Path = result.RequestLine.RequestTarget;
+            result.Header = new Header();
+            result.Header.Path = result.RequestLine.RequestTarget;
             int headerEndIndex = 1;
 
             for (int i = 1; i < lines.Length; i++)
@@ -42,18 +42,36 @@ namespace codecrafters_http_server.src.ParseRequest
                     var headerName = headerParts[0].Trim().ToLowerInvariant();
                     var headerValue = headerParts[1].Trim();
 
-                    result.Headers.ParseHeader(headerName, headerValue);
+                    result.Header.ParseHeader(headerName, headerValue);
                 }
             }
-            if(result.RequestLine.Body != null)
+
+            result.RequestBody = GetBody(result);
+
+            if(result.RequestBody != null)
             {
-                result.RequestBody = result.RequestLine.Body;
-                result.Headers.ContentLength = result.RequestBody.Length.ToString();
+                result.Header.ContentLength = result.RequestBody.Length.ToString();
             }
             
             //ToDo handle Body
 
             return result;
+        }
+
+        private string GetBody(HttpRequest httpRequest)
+        {
+            var header = httpRequest.Header;
+            var requestLine = httpRequest.RequestLine;
+
+            if(header.UserAgent != null)
+            {
+                return header.UserAgent;
+            }
+            if(requestLine.Body != null)
+            {
+                return requestLine.Body;
+            }
+            return null;
         }
     }
 }

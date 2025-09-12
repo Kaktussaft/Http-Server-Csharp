@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace codecrafters_http_server.src.ParseRequest
 {
-    public class Headers
+    public class Header
     {
         public string Host { get; set; }
         public int Port { get; set; }
@@ -14,10 +14,10 @@ namespace codecrafters_http_server.src.ParseRequest
         public string UserAgent { get; set; }
         public string ContentLength { get; set; } 
         public string ContentType { get; set; } 
-        public Dictionary<string, string> AdditionalHeaders { get; set; }
-        public Headers()
+        public Dictionary<string, string> AdditionalHeader { get; set; }
+        public Header()
         {
-            AdditionalHeaders = new Dictionary<string, string>();
+            AdditionalHeader = new Dictionary<string, string>();
             Port = 80;
         }
 
@@ -38,7 +38,7 @@ namespace codecrafters_http_server.src.ParseRequest
                     ContentLength = value;
                     break;
                 default:
-                    AdditionalHeaders[name] = value;
+                    AdditionalHeader[name] = value;
                     break;
             }
         }

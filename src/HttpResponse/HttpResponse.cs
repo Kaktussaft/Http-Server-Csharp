@@ -13,7 +13,7 @@ namespace codecrafters_http_server.src.HttpResponse
     {
         public int StatusCode { get; private set; }
         public string StatusText { get; private set; }
-        public Dictionary<string, string> Headers { get; private set; }
+        public Dictionary<string, string> Header { get; private set; }
         public string Body { get; private set; }
         public string ContentType { get; set; } = "Content-Type: text/plain\r\n";
         public string ContentLenght { get; set; } = "Content-Length: ";
@@ -22,7 +22,7 @@ namespace codecrafters_http_server.src.HttpResponse
         public HttpResponse(int code)
         {
             StatusCode = code;
-            Headers = new Dictionary<string, string>();
+            Header = new Dictionary<string, string>();
             Body = string.Empty;
 
             StatusText = code switch
@@ -46,12 +46,12 @@ namespace codecrafters_http_server.src.HttpResponse
         public byte[] GetResponse(HttpRequest httpRequest)
         {
             StatusCode = GetStatusCode(httpRequest);
-            Headers = new Dictionary<string, string>();
+            Header = new Dictionary<string, string>();
             StatusText = GetStatusText(StatusCode);
             var response = new StringBuilder();
             response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
 
-            foreach (var header in Headers)
+            foreach (var header in Header)
             {
                 response.Append($"{header.Key}: {header.Value}");
             }
@@ -60,7 +60,7 @@ namespace codecrafters_http_server.src.HttpResponse
             {
                 response.Append("\r\n");
                 Body = httpRequest.RequestBody;
-                var lenght = httpRequest.Headers.ContentLength;
+                var lenght = httpRequest.Header.ContentLength;
                 response.Append(ContentType);
                 response.Append(ContentLenght);
                 response.Append(lenght);
@@ -75,7 +75,9 @@ namespace codecrafters_http_server.src.HttpResponse
 
         private int GetStatusCode(HttpRequest httpRequest)
         {
-            if (httpRequest.Headers.Path == "/" || httpRequest.Headers.Path.Contains("/echo"))
+            if (httpRequest.Header.Path.Contains("/echo")
+                || httpRequest.RequestBody != null
+                || httpRequest.Header.Path == "/")
             {
                 return 200;
             }
@@ -106,16 +108,16 @@ namespace codecrafters_http_server.src.HttpResponse
 
         public HttpResponse SetHeader(string name, string value)
         {
-            Headers[name] = value;
+            Header[name] = value;
             return this;
         }
 
         public HttpResponse SetBody(string body)
         {
             Body = body;
-            if (!Headers.ContainsKey("Content-Length"))
+            if (!Header.ContainsKey("Content-Length"))
             {
-                Headers["Content-Length"] = Encoding.UTF8.GetByteCount(body).ToString();
+                Header["Content-Length"] = Encoding.UTF8.GetByteCount(body).ToString();
             }
             return this;
         }
@@ -125,7 +127,7 @@ namespace codecrafters_http_server.src.HttpResponse
             var response = new StringBuilder();
             response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
 
-            foreach (var header in Headers)
+            foreach (var header in Header)
             {
                 response.Append($"{header.Key}: {header.Value}");
             }
