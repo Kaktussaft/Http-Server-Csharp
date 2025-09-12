@@ -11,12 +11,19 @@ namespace codecrafters_http_server.src
 {
     public class HttpResponse
     {
+        private static List<string> ContentTypes = new List<string>()
+        {
+            ("echo"),
+            ("user-agent"),
+            ("files"),
+            ("/")
+        };
         public int StatusCode { get; private set; }
         public string StatusText { get; private set; }
         public Dictionary<string, string> Header { get; private set; }
         public string Body { get; private set; }
-        public string ContentType { get; set; } = "Content-Type: text/plain\r\n";
-        public string ContentLenght { get; set; } = "Content-Length: ";
+        public string ContentType { get; set; }
+        public string ContentLenght { get; set; }
 
         public HttpResponse()
         {
@@ -47,12 +54,15 @@ namespace codecrafters_http_server.src
             };
         }
 
-        public byte[] GetResponse(HttpRequest httpRequest)
+        public byte[] GetResponse(HttpRequest request, string? filesdirectory)
         {
-            StatusCode = GetStatusCode(httpRequest);
-            Header = new Dictionary<string, string>();
-            StatusText = GetStatusText(StatusCode);
             var response = new StringBuilder();
+            Header = new Dictionary<string, string>();
+
+            var body = HandleResponseBody(request, filesdirectory);
+            StatusCode = GetStatusCode(request, filesdirectory, body);
+            StatusText = GetStatusText(StatusCode);
+    
             response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
 
             foreach (var header in Header)
@@ -60,14 +70,13 @@ namespace codecrafters_http_server.src
                 response.Append($"{header.Key}: {header.Value}");
             }
 
-            if (httpRequest.RequestBody != null)
+            if (StatusCode == 200 && body != null)
             {
                 response.Append("\r\n");
-                Body = httpRequest.RequestBody;
-                var lenght = httpRequest.Header.ContentLength;
-                response.Append(ContentType);
-                response.Append(ContentLenght);
-                response.Append(lenght);
+                Body = body;
+                var contentLenght = string.Join("",[request.Header.ContentLength, Body.Length.ToString()]);
+                response.Append(request.Header.ContentType);
+                response.Append(contentLenght);
             }
 
             response.Append("\r\n\r\n");
@@ -77,16 +86,67 @@ namespace codecrafters_http_server.src
             return Encoding.UTF8.GetBytes(response.ToString());
         }
 
-        private int GetStatusCode(HttpRequest httpRequest)
+        private string HandleResponseBody(HttpRequest request, string fileDirectory)
         {
-            if (httpRequest.Header.Path.Contains("/echo")
-                || httpRequest.RequestBody != null
-                || httpRequest.Header.Path == "/")
+            var path = request.Header.Path;
+
+
+            if (path.StartsWith("/files/"))
+            {
+                string fileName = path.Substring("/files/".Length);
+
+                if (string.IsNullOrEmpty(fileDirectory))
+                {
+                    return null;
+                }
+
+                string filePath = Path.Combine(fileDirectory, fileName);
+
+                if (File.Exists(filePath))
+                {
+                    try
+                    {
+                        return File.ReadAllText(filePath);
+                    }
+                    catch (Exception ex)
+                    {
+                        return null;
+                    }
+                }
+                else
+                {
+                    return null;
+                }
+            }
+
+            if (path.StartsWith("/echo/"))
+            {
+                return path.Substring("/echo/".Length);
+            }
+
+            if (path == "/user-agent")
+            {
+                return request.Header.UserAgent ?? "";
+            }
+
+            return null;
+        }
+
+        private int GetStatusCode(HttpRequest request, string? filesdirectory, string body)
+        {
+            var path = request.Header.Path;
+
+            if (path == "/" || path.StartsWith("/echo/") || path == "/user-agent")
             {
                 return 200;
             }
-            else
-                return 404;
+
+            if (path.StartsWith("/files/"))
+            {
+                return body != null ? 200 : 404;
+            }
+
+            return 404;
         }
 
         public string GetStatusText(int code)
@@ -108,42 +168,6 @@ namespace codecrafters_http_server.src
                 _ => "Unknown"
             };
             return result;
-        }
-
-        public HttpResponse SetHeader(string name, string value)
-        {
-            Header[name] = value;
-            return this;
-        }
-
-        public HttpResponse SetBody(string body)
-        {
-            Body = body;
-            if (!Header.ContainsKey("Content-Length"))
-            {
-                Header["Content-Length"] = Encoding.UTF8.GetByteCount(body).ToString();
-            }
-            return this;
-        }
-
-        public override string ToString()
-        {
-            var response = new StringBuilder();
-            response.Append($"HTTP/1.1 {StatusCode} {StatusText}");
-
-            foreach (var header in Header)
-            {
-                response.Append($"{header.Key}: {header.Value}");
-            }
-
-            response.Append("\r\n");
-            response.Append(Body);
-            return response.ToString();
-        }
-
-        public byte[] ToBytes()
-        {
-            return Encoding.UTF8.GetBytes(ToString());
         }
     }
 }
