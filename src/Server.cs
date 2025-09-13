@@ -34,7 +34,9 @@ public class Server
 
     private static async Task AcceptNewClient(Socket clientSocket)
     {
-        try
+        var closeConnection = false;
+
+        while (!closeConnection)
         {
             byte[] buffer = new byte[1024];
             int bytesReceived = await clientSocket.ReceiveAsync(buffer);
@@ -44,16 +46,14 @@ public class Server
 
             string requestString = Encoding.UTF8.GetString(buffer, 0, bytesReceived);
             var request = new HttpRequest().ParseRequest(requestString);
+
             var response = new HttpResponse().GetResponse(request, filesDirectory);
             clientSocket.SendAsync(response);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error handling client: {ex.Message}");
-        }
-        finally
-        {
-            clientSocket.Close();
+
+            closeConnection = request.Header.AdditionalHeader.FirstOrDefault(x => x.Key.ToLower() == "connection").Value == "close";
+
+            if (closeConnection)
+                clientSocket.Close();
         }
     }
 }
