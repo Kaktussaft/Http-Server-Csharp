@@ -50,7 +50,7 @@ public class Server
             var response = new HttpResponse().GetResponse(request, filesDirectory);
             clientSocket.SendAsync(response);
 
-            closeConnection = request.Header.AdditionalHeader.FirstOrDefault(x => x.Key.ToLower() == "connection").Value == "close";
+            closeConnection = request.Header.Connection == "close";
 
             if (closeConnection)
                 clientSocket.Close();

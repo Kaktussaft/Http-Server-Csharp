@@ -82,6 +82,11 @@ public class HttpResponse
         SetHeader("Content-Encoding", "gzip");
     }
 
+    public void SetConnection(string connection)
+    {
+        SetHeader("Connection", "close");
+    }
+
     public byte[] GetResponse(HttpRequest request, string? filesDirectory)
     {
         try
@@ -122,6 +127,11 @@ public class HttpResponse
         if (!string.IsNullOrEmpty(result.ContentType))
         {
             SetContentType(result.ContentType);
+        }
+
+        if (!string.IsNullOrEmpty(request.Header.Connection))
+        {
+            SetConnection(request.Header.Connection);
         }
     }
 
@@ -183,6 +193,7 @@ public class RequestResult
     public string Body { get; set; } = string.Empty;
     public byte[] BodyBytes { get; set; }
     public string? ContentType { get; set; }
+    public string? Connection { get; set; }
     public string? ContentEncoding { get; set; }
 }
 
@@ -195,6 +206,7 @@ public class EchoRequestHandler : IRequestHandler
 {
     private readonly string _path;
     private readonly string _contentEncoding;
+    private readonly string? _connection;
 
     public EchoRequestHandler(string path, string? contentEncoding)
     {
@@ -216,7 +228,7 @@ public class EchoRequestHandler : IRequestHandler
                 bodyBytes = GZipCompress(body);
             }
         }
-            
+
         return new RequestResult
         {
             StatusCode = 200,

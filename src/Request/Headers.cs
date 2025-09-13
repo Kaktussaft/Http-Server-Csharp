@@ -20,6 +20,7 @@ namespace codecrafters_http_server.src.Request
         public string ContentLength { get; set; } = "Content-Length: ";
         public string ContentType { get; set; } 
         public string Content { get; set; }
+        public string Connection { get; set; }
         public Dictionary<string, string> AdditionalHeader { get; set; }
         public Header()
         {
@@ -97,6 +98,9 @@ namespace codecrafters_http_server.src.Request
                     break;
                 case "content-length":
                     ContentLength = value;
+                    break;
+                case "connection":
+                    Connection = value;
                     break;
                 default:
                     AdditionalHeader[name] = value;
