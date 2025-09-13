@@ -1,8 +1,10 @@
-﻿using System;
+﻿using codecrafters_http_server.src.Request;
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
+using System.Reflection.PortableExecutable;
 using System.Text;
-using codecrafters_http_server.src.Request;
 
 namespace codecrafters_http_server.src.Response;
 
@@ -27,6 +29,7 @@ public class HttpResponse
     public int StatusCode { get; private set; }
     public string StatusText { get; private set; }
     public Dictionary<string, string> Headers { get; private set; }
+    public byte[] BodyBytes { get; private set; }
     public string Body { get; private set; }
 
     public HttpResponse()
@@ -57,6 +60,13 @@ public class HttpResponse
     {
         Body = body ?? string.Empty;
         SetHeader("Content-Length", Body.Length.ToString());
+    }
+
+    public void SetBodyBytes(byte[] bodyBytes)
+    {
+        BodyBytes = bodyBytes ?? Array.Empty<byte>();
+        Body = string.Empty; // 
+        SetHeader("Content-Length", BodyBytes.Length.ToString());
     }
 
     public void SetContentType(string contentType)
@@ -94,7 +104,15 @@ public class HttpResponse
         var result = handler.Handle();
 
         SetStatus(result.StatusCode);
-        SetBody(result.Body);
+        if (result.BodyBytes != null)
+        {
+            SetBodyBytes(result.BodyBytes);
+        }
+        else
+        {
+            var asBytes = Encoding.UTF8.GetBytes(result.Body.ToString());
+            SetBodyBytes(asBytes);
+        }
 
         if (!string.IsNullOrEmpty(result.ContentEncoding))
         {
@@ -131,24 +149,27 @@ public class HttpResponse
 
     private byte[] BuildResponse()
     {
-        var response = new StringBuilder();
-        response.Append($"HTTP/1.1 {StatusCode} {StatusText}\r\n");
+        var headerBuilder = new StringBuilder();
+        headerBuilder.Append($"HTTP/1.1 {StatusCode} {StatusText}\r\n");
 
-        if(StatusCode != 201)
+        if (StatusCode != 201)
         {
             foreach (var header in Headers)
             {
-                response.Append($"{header.Key}: {header.Value}\r\n");
+                headerBuilder.Append($"{header.Key}: {header.Value}\r\n");
             }
         }
 
-        response.Append("\r\n");
-        response.Append(Body);
+        headerBuilder.Append("\r\n");
+        byte[] headerBytes = Encoding.UTF8.GetBytes(headerBuilder.ToString());
+        byte[] response = new byte[headerBytes.Length + BodyBytes.Length];
+        Array.Copy(headerBytes, 0, response, 0, headerBytes.Length);
+        Array.Copy(BodyBytes, 0, response, headerBytes.Length, BodyBytes.Length);
 
-        string responseString = response.ToString();
-        Console.WriteLine(responseString);
-        return Encoding.UTF8.GetBytes(responseString);
+        Console.WriteLine(headerBuilder.ToString());
+        return response;
     }
+
 
     private static string GetStatusText(int statusCode)
     {
@@ -160,6 +181,7 @@ public class RequestResult
 {
     public int StatusCode { get; set; }
     public string Body { get; set; } = string.Empty;
+    public byte[] BodyBytes { get; set; }
     public string? ContentType { get; set; }
     public string? ContentEncoding { get; set; }
 }
@@ -182,13 +204,41 @@ public class EchoRequestHandler : IRequestHandler
 
     public RequestResult Handle()
     {
+        var encoding = string.Empty;
+        var body = _path.Substring("/echo/".Length);
+        byte[]? bodyBytes = null;
+
+        if(_contentEncoding != null)
+        {
+            if (_contentEncoding.Contains("gzip"))
+            {
+                encoding = "gzip";
+                bodyBytes = GZipCompress(body);
+            }
+        }
+            
         return new RequestResult
         {
             StatusCode = 200,
-            Body = _path.Substring("/echo/".Length),
+            Body = bodyBytes == null ? body : string.Empty,
+            BodyBytes = bodyBytes,
             ContentType = "text/plain",
-            ContentEncoding = _contentEncoding
+            ContentEncoding = encoding
         };
+    }
+
+    private static byte[] GZipCompress(string text)
+    {
+        byte[] inputBytes = Encoding.UTF8.GetBytes(text);
+
+        using (var outputStream = new MemoryStream())
+        {
+            using (var gzipStream = new GZipStream(outputStream, CompressionMode.Compress))
+            {
+                gzipStream.Write(inputBytes, 0, inputBytes.Length);
+            }
+            return outputStream.ToArray();
+        }
     }
 }
 
