@@ -64,6 +64,14 @@ public class HttpResponse
         SetHeader("Content-Type", contentType);
     }
 
+    public void SetContentEncoding(string contentEncoding)
+    {
+        if (contentEncoding != "gzip")
+            return;
+
+        SetHeader("Content-Encoding", contentEncoding);
+    }
+
     public byte[] GetResponse(HttpRequest request, string? filesDirectory)
     {
         try
@@ -88,6 +96,11 @@ public class HttpResponse
         SetStatus(result.StatusCode);
         SetBody(result.Body);
 
+        if (!string.IsNullOrEmpty(result.ContentEncoding))
+        {
+            SetContentEncoding(result.ContentEncoding);
+        }
+
         if (!string.IsNullOrEmpty(result.ContentType))
         {
             SetContentType(result.ContentType);
@@ -98,12 +111,14 @@ public class HttpResponse
     {
         var path = request.Header.Path;
         var method = request.RequestLine.HttpMethod;
+        var contentEncoding = request.Header.AdditionalHeader
+            .FirstOrDefault(x => x.Key.ToLower() == "accept-encoding").Value;
 
         if (path.StartsWith("/files/"))
             return new FileRequestHandler(path, method, request.RequestBody, filesDirectory);
 
         if (path.StartsWith("/echo/"))
-            return new EchoRequestHandler(path);
+            return new EchoRequestHandler(path, contentEncoding);
 
         if (path == "/user-agent")
             return new UserAgentRequestHandler(request.Header.UserAgent);
@@ -146,6 +161,7 @@ public class RequestResult
     public int StatusCode { get; set; }
     public string Body { get; set; } = string.Empty;
     public string? ContentType { get; set; }
+    public string? ContentEncoding { get; set; }
 }
 
 public interface IRequestHandler
@@ -156,10 +172,12 @@ public interface IRequestHandler
 public class EchoRequestHandler : IRequestHandler
 {
     private readonly string _path;
+    private readonly string _contentEncoding;
 
-    public EchoRequestHandler(string path)
+    public EchoRequestHandler(string path, string? contentEncoding)
     {
         _path = path;
+        _contentEncoding = contentEncoding;
     }
 
     public RequestResult Handle()
@@ -168,7 +186,8 @@ public class EchoRequestHandler : IRequestHandler
         {
             StatusCode = 200,
             Body = _path.Substring("/echo/".Length),
-            ContentType = "text/plain"
+            ContentType = "text/plain",
+            ContentEncoding = _contentEncoding
         };
     }
 }
