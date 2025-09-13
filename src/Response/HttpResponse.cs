@@ -66,10 +66,10 @@ public class HttpResponse
 
     public void SetContentEncoding(string contentEncoding)
     {
-        if (contentEncoding != "gzip")
+        if (!contentEncoding.Contains("gzip"))
             return;
 
-        SetHeader("Content-Encoding", contentEncoding);
+        SetHeader("Content-Encoding", "gzip");
     }
 
     public byte[] GetResponse(HttpRequest request, string? filesDirectory)
